@@ -64,7 +64,7 @@ QUESTS = {
   { chapter = "終章", title = "爬上山脊", done = function() return FLAGS.trainer_rival4 end,
     hint = "社長室的後門開了。推薦等級 Lv28～30。\n觀景台好像有人在野餐。" },
   { chapter = "終章", title = "到山頂聖所", done = function() return FLAGS.ch4_done end,
-    hint = "山脊最北邊。雲根 Lv32：想抓的話多帶精製球，\n先把牠打弱一點、讓牠睡著或麻痺。\n（打倒也可以過關。）" },
+    hint = "山脊最北邊。雲根 Lv32：想抓的話多帶精製球，\n先把牠打弱一點，再讓牠睡著或麻痺。\n（菇菇蟹 Lv16 學孢子粉、燈蛾有麻痺鱗粉。\n打倒也可以過關。）" },
   { chapter = "終章", title = "回家", done = function() return FLAGS.credits end,
     hint = "社長下山了。走出聖所吧。" },
   { chapter = "破關後", title = "手冊收集 16/16", done = function() return FLAGS.got_cert end,

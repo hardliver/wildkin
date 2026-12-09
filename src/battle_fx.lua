@@ -469,6 +469,22 @@ MOVE_ANIM.powder = function(ctx, u, t)
   end)
 end
 
+-- 孢子粉（2026-12-09）：使用者抖一抖、背上噴出一圈綠色的煙，孢子飄到對方身上慢慢落下
+MOVE_ANIM.spore = function(ctx, u, t)
+  local ux, uy = ctx.pos(u)
+  local tx, ty = ctx.pos(t)
+  wiggle(ctx, u, 8, 1)
+  play(ctx, 14, function(i) fx_ring(ux, uy - 16, 4 + i, (i % 4 < 2) and 11 or 7) end)
+  play(ctx, 44, function(i)
+    for k = 0, 13 do
+      local x = tx - 28 + (hash(k, 21) % 56) + isin(i // 2 + k * 5) // 3
+      local y = ty - 36 + ((i + hash(k, 22) % 44) % 44) * 3 // 2
+      local c = (k % 3 == 0) and 7 or 11
+      rect(x, y, 2, 2, c)
+    end
+  end)
+end
+
 -- 縮殼：抖一下，身上一圈一圈的光往內收
 MOVE_ANIM.shell = function(ctx, u, t)
   local ux, uy = ctx.pos(u)
