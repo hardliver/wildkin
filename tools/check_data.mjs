@@ -36,7 +36,7 @@ for (const [key, m] of Object.entries(moves)) {
   if (!isInt(m.pp) || m.pp < 1) err(`${at}：pp 要是 1 以上的整數`);
   const e = m.effect;
   if (e) {
-    if (!["first", "stat", "drain", "status"].includes(e.kind)) err(`${at}：effect.kind「${e.kind}」不認得`);
+    if (!["first", "stat", "drain", "status", "recoil"].includes(e.kind)) err(`${at}：effect.kind「${e.kind}」不認得`);
     if (e.kind === "stat") {
       if (!["foe", "self"].includes(e.target)) err(`${at}：effect.target 要是 foe 或 self`);
       if (!["atk", "def", "spd"].includes(e.stat)) err(`${at}：effect.stat 要是 atk、def、spd`);

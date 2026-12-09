@@ -89,7 +89,7 @@ function bag_open(where, on_use, opts)
     local items = {}
     for i, key in ipairs(keys) do items[i] = DATA.items[key].name .. " ×" .. BAG[key] end
     if #items == 0 then items[1] = "（沒有東西）" end
-    local m = menu_new({ items = items, x = 0, y = 24 })
+    local m = menu_new({ items = items, x = 0, y = 24, max_rows = 9 })   -- 9 列：下緣剛好碰到說明框（y 184），多的捲動
     m.x = 316 - m.w - (where == "field" and 66 or 0)   -- 在地圖上：放在 START 選單的左邊，兩個並排
     self.menu, self.keys = m, keys
   end
@@ -122,6 +122,10 @@ function bag_open(where, on_use, opts)
       end
       if not (opts and opts.wild) then
         dialog_open("不能搶別人的野伴！")
+        return
+      end
+      if ranch_full() then   -- 隊伍、牧場都滿了（ranch.lua）：抓到也沒地方住
+        dialog_open("隊伍和牧場都滿了。\n先到營地的牧場放生一些野伴吧。")
         return
       end
       bag_add(key, -1)
@@ -244,6 +248,7 @@ local function small_menu(items, on_choose)
   function screen.draw(self) menu_draw(self.menu) end
   ui_push(screen)
 end
+ui_small_menu = small_menu   -- 給牧場（ranch.lua）用
 
 -- ============================================================
 -- 能力（一隻野伴的詳細資料）
@@ -268,15 +273,17 @@ end
 
 local TYPE_COLOR = { normal = 13, grass = 11, fire = 9, water = 12, electric = 10, rock = 4 }
 
-function summary_open(index)
+-- list：看哪一串野伴（預設隊伍；牧場畫面傳 RANCH）
+function summary_open(index, list)
+  list = list or party
   local screen = { index = index, art = true }   -- art：會畫野伴的圖，用原色（W64c）
   function screen.update(self)
     if pressed(A) or pressed(B) then ui_pop() return end
-    if pressed_repeat(UP) then self.index = (self.index - 2) % #party + 1 end      -- 上下：看前一隻、下一隻
-    if pressed_repeat(DOWN) then self.index = self.index % #party + 1 end
+    if pressed_repeat(UP) then self.index = (self.index - 2) % #list + 1 end      -- 上下：看前一隻、下一隻
+    if pressed_repeat(DOWN) then self.index = self.index % #list + 1 end
   end
   function screen.draw(self)
-    local k = party[self.index]
+    local k = list[self.index]
     local sp = kin_species(k)
     ui_box(4, 4, 312, 232)
     -- 左上：正面圖、名字、等級、屬性
@@ -568,8 +575,12 @@ function field_menu_open()
     elseif r == 5 then
       dialog_ask("要存檔嗎？\n（存在欄位 " .. SAVE_SLOT .. "，之前的進度會被蓋掉）", { "存檔", "不要" }, function(c)
         if c ~= 1 then return end
-        game_save()
-        dialog_open(PLAYER_NAME .. "把今天的事寫進了筆記本。\n存好了！")
+        local ok = game_save()
+        if ok then
+          dialog_open(PLAYER_NAME .. "把今天的事寫進了筆記本。\n存好了！")
+        else
+          dialog_open("存檔失敗了……（資料太多）\n到營地的牧場放生一些野伴，再存一次看看。")
+        end
       end)
     elseif r == 1 then party_open("field")
     elseif r == 2 then

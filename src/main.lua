@@ -16,6 +16,7 @@ local function enter_map(name)
   npc_load()
   gather_load()
   facility_load()
+  ranch_load()       -- 牧場的柵欄（ranch.lua）
   bed_load()
   fire_load()        -- 營火（campfire.lua）ㄎㄨㄜ
   raft_load()        -- 木筏（raft.lua）
@@ -118,6 +119,11 @@ local function interact()
     local fire = fire_at(fx, fy)
     if fire then
       fire_interact(fire)
+      return
+    end
+    local rf = ranch_at(fx, fy)
+    if rf then
+      ranch_interact(rf)
       return
     end
     local wb = workbench_at(fx, fy)

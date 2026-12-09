@@ -11,9 +11,11 @@ PLAY_FRAMES = PLAY_FRAMES or 0 -- 遊玩時間（幀數，60 幀 = 1 秒）
 
 MAP_NAME = { camp = "新芽營地", route1 = "草原小徑", village = "苔石村", forest = "霧林", mine = "舊礦坑", harbor = "港灣鎮", coast = "海岸", volcano = "火山洞", factory = "鐵輪工廠", office = "社長室", ridge = "山脊", summit = "山頂聖所" }
 
--- 把現在的遊戲狀態存到 SAVE_SLOT
+-- 把現在的遊戲狀態存到 SAVE_SLOT。成功回傳 true；失敗（例如超過引擎一個欄位 16 KB）回傳 false 和原因。
+-- 用 pcall 包起來（2026-12-09 總檢查）：以前 save 出錯會讓整個遊戲停掉，而且之後每次存都一樣，進度就救不回來了。
+-- 失敗時呼叫的人要告訴玩家（screens.lua 的存檔、ending.lua 的自動存檔）
 function game_save()
-  save(SAVE_SLOT, {
+  return pcall(save, SAVE_SLOT, {
     v = SAVE_VERSION,
     name = PLAYER_NAME,
     map = world.name,

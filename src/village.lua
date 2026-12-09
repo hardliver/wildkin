@@ -158,7 +158,7 @@ local function shop_sell()
     for i, key in ipairs(keys) do items[i] = DATA.items[key].name .. " ×" .. BAG[key] end
     items[#items + 1] = "取消"
     self.menu = menu_new({ items = items, x = 0, y = 44, index = math.min(self.index, #items) })
-    self.menu.w = self.menu.w + 80
+    self.menu.w = self.menu.w + 92   -- 右邊放價錢（留 12 像素給捲動的小三角形）
     self.menu.x = 316 - self.menu.w
   end
   rebuild(screen)
@@ -184,8 +184,11 @@ local function shop_sell()
     money_box_draw(8)
     menu_draw(self.menu)
     for i, key in ipairs(keys) do
-      local p = money_text(sell_price(key))
-      text(p, self.menu.x + self.menu.w - 12 - textw(p), self.menu.y + 9 + (i - 1) * 16, 0)
+      local row = menu_row_of(self.menu, i)   -- 捲動時只畫看得到的那幾列
+      if row then
+        local p = money_text(sell_price(key))
+        text(p, self.menu.x + self.menu.w - 24 - textw(p), self.menu.y + 9 + row * 16, 0)
+      end
     end
   end
   ui_push(screen)

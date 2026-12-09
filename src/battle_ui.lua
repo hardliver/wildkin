@@ -255,6 +255,10 @@ local function show(e)
     snd(e.mult >= 4 and "hit_super" or e.mult <= 1 and "hit_weak" or "hit")
     fx_hit(ctx, e.side, e.mult)
     slide_hp(e.side, e.hp)
+  elseif K == "recoil" then
+    snd("hit")
+    fx_hit(ctx, e.side, 2)
+    slide_hp(e.side, e.hp)
   elseif K == "burn_damage" then
     fx_status(ctx, e.side, "burn")
     snd("hit")
@@ -533,7 +537,12 @@ function battle_scene_update()
   if S.mode == "command" then
     local r = menu_update(S.cmd)
     if r == 1 then
-      open_moves()
+      local k = battle_active(S.b, 1)
+      if battle_must_struggle(k) then   -- 四招都沒次數：只能掙扎（battle.lua）
+        say(kin_name(k) .. "已經沒有招式可以用了！", function() do_turn({ kind = "move", index = 0 }) end)
+      else
+        open_moves()
+      end
     elseif r == 2 then
       party_open("battle", function(i)
         do_turn({ kind = "switch", index = i })
