@@ -183,8 +183,7 @@ end
 
 -- 這隻野伴的某項工作等級（不會就是 0）
 local function work_level(k, work)
-  local w = kin_species(k).work
-  return (w and w[work]) or 0
+  return kin_work_level(k, work)   -- kin.lua：Lv20 以上 +1
 end
 
 -- 叫回來：隊伍有空位回隊伍，滿了去牧場。回傳去了哪裡

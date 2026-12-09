@@ -49,6 +49,7 @@ local CREDITS = {
   "",
   "……膝蓋還好嗎？",
 }
+CREDITS = freeze(CREDITS)   -- 只有字串：放進唯讀區（W81）
 
 SCENE.ending = function()
   set_flag("ending1")

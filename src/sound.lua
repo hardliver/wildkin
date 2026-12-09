@@ -27,6 +27,7 @@ MUSIC_OF_MAP = {
   forest = "forest", summit = "forest",
   mine = "cave", volcano = "cave", factory = "cave", office = "cave",
 }
+MUSIC_OF_MAP = freeze(MUSIC_OF_MAP)   -- 固定的表：放進唯讀區（主機省 RAM，W81）
 
 -- 回到地圖時（換地圖、戰鬥結束）：照這張地圖換音樂
 function map_music()

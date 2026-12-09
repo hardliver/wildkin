@@ -22,6 +22,16 @@ function kin_species(k)
   return DATA.species[k.no]
 end
 
+-- 這隻野伴的某項工作等級（不會就是 0）：種類的等級，Lv20 以上 +1，最高 3（content.md「Lv20 工作 +1」，W81）
+-- 只有初始三隻會進化，其他野伴靠這個讓「練高等級」在基地也有用
+WORK_BONUS_LEVEL = 20
+function kin_work_level(k, work)
+  local w = kin_species(k).work
+  local lv = (w and w[work]) or 0
+  if lv > 0 and k.level >= WORK_BONUS_LEVEL then lv = math.min(lv + 1, 3) end
+  return lv
+end
+
 function kin_name(k)
   return kin_species(k).name
 end

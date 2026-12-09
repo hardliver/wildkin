@@ -10,6 +10,7 @@ DEBUG_VIEW = {
   "SAVE_SLOT", "clock_long_text()", "MONEY", "world.name", "{ player_cell() }",
   "BAG", "party", "RANCH", "FACILITY", "FLAGS", "DEX.caught", "GATHERED",
 }
+DEBUG_VIEW = freeze(DEBUG_VIEW)   -- 只有字串：放進唯讀區（W81）
 
 DEBUG_COMMANDS = {
   { "新遊戲（跳過標題）", "dbg_new()" },
@@ -41,6 +42,7 @@ DEBUG_COMMANDS = {
   { "天氣：下雪", "DEBUG_WEATHER = 'snow'" },
   { "天氣：照常", "DEBUG_WEATHER = nil" },
 }
+DEBUG_COMMANDS = freeze(DEBUG_COMMANDS)
 
 -- 還在標題畫面：直接開一局新遊戲（存在欄位 1），不用一直按
 local function ensure_game()

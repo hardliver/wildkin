@@ -51,12 +51,6 @@ function world_spr(v, x, y, flip)
   spr(img, n, x, y, flip)
 end
 
--- 畫格子編號 v 的圖的一部分（sx, sy, sw, sh：格子裡的範圍），左上角放在 (x, y)
-function world_sspr(v, sx, sy, sw, sh, x, y)
-  local img, n = world_tile_image(v)
-  sspr(img, (n % 12) * 16 + sx, (n // 12) * 16 + sy, sw, sh, x, y)
-end
-
 -- 世界座標 (px, py) 這一點所在的格子上的告示牌（沒有回傳 nil）
 function world_sign_at(px, py)
   local cx, cy = px // TILE, py // TILE
