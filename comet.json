@@ -18,6 +18,7 @@
     "src/gather.lua",
     "src/fieldskill.lua",
     "src/facility.lua",
+    "src/ranch.lua",
     "src/clock.lua",
     "src/day.lua",
     "src/campfire.lua",

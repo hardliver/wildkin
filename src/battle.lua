@@ -113,6 +113,7 @@ end
 -- 誰先動：換人、逃跑一定先；都出招時，「必定先動」的招先，再比速度，同速擲硬幣
 local function priority(b, side, choice)
   if choice.kind ~= "move" then return 2 end
+  if choice.index == 0 then return 0 end   -- 掙扎
   local key = battle_active(b, side).moves[choice.index].key
   local e = DATA.moves[key].effect
   if e and e.kind == "first" then return 1 end
@@ -207,13 +208,17 @@ local function give_status(b, side, status, ev)
   ev[#ev + 1] = { kind = "status", side = side, status = status }
 end
 
--- side 使用第 index 招
+-- 掙扎（2026-12-09 總檢查）：四招的次數都用完時用 index = 0。以前沒有這招，雙方次數都用完時戰鬥永遠不會結束。
+-- 不扣次數；打到對方後自己受到傷害的 1/4（GB 也是這樣）
+local STRUGGLE = { key = "struggle", pp = 1 }
+
+-- side 使用第 index 招（0 = 掙扎）
 local function use_move(b, side, index, ev)
   local k = battle_active(b, side)
   if k.hp <= 0 then return end
   local target = other(side)
   local foe = battle_active(b, target)
-  local m = k.moves[index]
+  local m = (index == 0) and STRUGGLE or k.moves[index]
   local move = DATA.moves[m.key]
 
   -- 睡著、麻痺：這回合可能不能動
@@ -234,7 +239,7 @@ local function use_move(b, side, index, ev)
     ev[#ev + 1] = { kind = "no_pp", side = side, move = m.key }
     return
   end
-  m.pp = m.pp - 1
+  if index ~= 0 then m.pp = m.pp - 1 end
   ev[#ev + 1] = { kind = "use", side = side, move = m.key }
 
   -- 命中：accuracy 0 = 必定命中；對自己用的招不會落空
@@ -275,7 +280,24 @@ local function use_move(b, side, index, ev)
     end
   end
 
+  -- 反作用力（掙扎）：打到多少，自己受到 1/4（至少 1）
+  local recoil = 0
+  if e and e.kind == "recoil" and dealt > 0 then
+    recoil = math.min(math.max(dealt // 4, 1), k.hp)
+    k.hp = k.hp - recoil
+    ev[#ev + 1] = { kind = "recoil", side = side, amount = recoil, hp = k.hp }
+  end
+
   check_faint(b, target, ev)
+  if recoil > 0 and not b.over then check_faint(b, side, ev) end
+end
+
+-- 這隻的招式是不是全部沒有次數了（要用掙扎）
+function battle_must_struggle(k)
+  for _, m in ipairs(k.moves) do
+    if m.pp > 0 then return false end
+  end
+  return true
 end
 
 -- ============================================================
@@ -474,7 +496,7 @@ function battle_ai(b, side)
   for i, m in ipairs(k.moves) do
     if m.pp > 0 then usable[#usable + 1] = i end
   end
-  if #usable == 0 then return { kind = "move", index = 1 } end
+  if #usable == 0 then return { kind = "move", index = 0 } end   -- 次數都用完：掙扎
   if b.wild or rnd(4) == 0 then
     return { kind = "move", index = usable[rnd(#usable) + 1] }
   end
@@ -524,6 +546,7 @@ function battle_event_text(b, e)
   if K == "wake" then return who(e.side) .. "醒來了！" end
   if K == "paralyzed" then return who(e.side) .. "身體麻痺，不能動！" end
   if K == "burn_damage" then return who(e.side) .. "受到灼傷的傷害！" end
+  if K == "recoil" then return who(e.side) .. "受到了反作用力的傷害！" end
   if K == "no_pp" then return "可是招式的次數用完了！" end
   if K == "faint" then return who(e.side) .. "倒下了！" end
   if K == "exp" then return who(e.side) .. "得到了 " .. e.amount .. " 點經驗！" end

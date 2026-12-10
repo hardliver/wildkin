@@ -75,14 +75,19 @@ function field_skill_hint(work)
   return WHERE[work]
 end
 
+-- 提示要去哪裡帶（2026-12-09：牧場的野伴到柵欄帶進隊伍；在設施工作的到設施叫回來）
 function field_skill_home(work)
-  local k = nil
-  for _, fac in pairs(FACILITY) do
-    for _, w in ipairs(fac.workers) do if not k and can(w, work) then k = w end end
+  for _, r in ipairs(RANCH) do
+    if can(r, work) then
+      return "（營地牧場的" .. kin_name(r) .. "會" .. (DATA.work[work] or work) .. "。\n到牧場的柵欄把牠帶進隊伍吧。）"
+    end
   end
-  for _, r in ipairs(RANCH) do if not k and can(r, work) then k = r end end
-  if not k then return nil end
-  return "（營地的" .. kin_name(k) .. "會" .. (DATA.work[work] or work) .. "，\n帶牠一起來吧。）"
+  for _, w in ipairs(facility_workers_sorted()) do
+    if can(w, work) then
+      return "（在營地工作的" .. kin_name(w) .. "會" .. (DATA.work[work] or work) .. "。\n到設施把牠叫回來，帶牠一起來吧。）"
+    end
+  end
+  return nil
 end
 
 -- 從 b 開始，連在一起、同一個技能的擋路物

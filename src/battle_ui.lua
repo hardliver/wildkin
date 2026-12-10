@@ -39,7 +39,8 @@ local S = nil   -- 目前的戰鬥畫面；nil = 不在戰鬥中
 -- ============================================================
 
 local function view_of(k)
-  return { kin = k, hp = k.hp, exp = k.exp, exp_target = k.exp, level = k.level }
+  -- status 也存一份：回合是先算完再演，直接讀 k.status 會在「使用了孢子粉」之前就先出現「睡眠」
+  return { kin = k, hp = k.hp, exp = k.exp, exp_target = k.exp, level = k.level, status = k.status }
 end
 
 -- 畫面上的最大 HP 用「畫面上的等級」算（升級訊息出來之前，血條上限還是舊的）
@@ -246,6 +247,7 @@ local function show(e)
   local K = e.kind
   local v = e.side and S.view[e.side]
   local text = battle_event_text(S.b, e)
+  if K == "wake" then v.status = nil end   -- 醒來：狀態標籤在這句訊息時消失
   if K == "use" then
     msg(text)                                -- 先說「○○使用了○○！」，再演招式
     snd("move_" .. DATA.moves[e.move].type)  -- 招式的聲音照屬性（sound.lua）
@@ -254,6 +256,10 @@ local function show(e)
   elseif K == "damage" then
     snd(e.mult >= 4 and "hit_super" or e.mult <= 1 and "hit_weak" or "hit")
     fx_hit(ctx, e.side, e.mult)
+    slide_hp(e.side, e.hp)
+  elseif K == "recoil" then
+    snd("hit")
+    fx_hit(ctx, e.side, 2)
     slide_hp(e.side, e.hp)
   elseif K == "burn_damage" then
     fx_status(ctx, e.side, "burn")
@@ -264,6 +270,7 @@ local function show(e)
     snd(e.amount > 0 and "stat_up" or "stat_down")
     fx_stat(ctx, e.side, e.amount > 0)
   elseif K == "status" or K == "asleep" or K == "paralyzed" then
+    if K == "status" then v.status = e.status end   -- 演到這裡，畫面上才出現狀態
     fx_status(ctx, e.side, K == "asleep" and "sleep" or K == "paralyzed" and "paralyze" or e.status)
   elseif K == "item" and DATA.items[e.item].kind == "ball" then
     msg(text)
@@ -533,7 +540,12 @@ function battle_scene_update()
   if S.mode == "command" then
     local r = menu_update(S.cmd)
     if r == 1 then
-      open_moves()
+      local k = battle_active(S.b, 1)
+      if battle_must_struggle(k) then   -- 四招都沒次數：只能掙扎（battle.lua）
+        say(kin_name(k) .. "已經沒有招式可以用了！", function() do_turn({ kind = "move", index = 0 }) end)
+      else
+        open_moves()
+      end
     elseif r == 2 then
       party_open("battle", function(i)
         do_turn({ kind = "switch", index = i })
@@ -626,7 +638,7 @@ local function name_line(v, x, right, y)
   text(kin_name(v.kin), x, y, 0)
   local lv = "Lv" .. v.level
   text(lv, right - textw(lv), y, 0)
-  local tag = v.kin.status and STATUS_TAG[v.kin.status]
+  local tag = v.status and STATUS_TAG[v.status]
   if tag then
     local tx = x + textw(kin_name(v.kin)) + 6
     rect(tx - 2, y + 1, textw(tag[1]) + 4, 13, tag[2])
@@ -706,6 +718,11 @@ end
 function battle_scene_draw()
   camera()
   if S.evo then return draw_evolution() end
+  -- 背包、選野伴開著（戰鬥停著）：上一幀的戰鬥畫面還在，只重畫選單（screens.lua）
+  if not S.co and ui_can_skip_background() then
+    ui_draw()
+    return
+  end
   battle_bg_draw()   -- 地點的背景（battle_bg.lua），包含清畫面
 
   -- 場地和野伴（會跟著畫面晃動）

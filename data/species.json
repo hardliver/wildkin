@@ -71,7 +71,7 @@
     "base": { "hp": 50, "atk": 50, "def": 65, "spd": 25 },
     "catch": 150, "exp": 68,
     "work": { "gather": 1, "farm": 1 },
-    "learn": [ [1, "scratch"], [1, "shell"], [5, "absorb"], [9, "vinewhip"], [13, "bite"] ],
+    "learn": [ [1, "scratch"], [1, "shell"], [5, "absorb"], [9, "vinewhip"], [13, "bite"], [16, "spore"] ],
     "desc": "背著一朵香菇當殼。香菇長太大時，會去找一朵更大的換。"
   },
   "10": {
@@ -79,7 +79,7 @@
     "base": { "hp": 40, "atk": 40, "def": 35, "spd": 70 },
     "catch": 120, "exp": 70,
     "work": { "power": 1 },
-    "learn": [ [1, "tackle"], [1, "spark"], [5, "powder"], [9, "quick"], [13, "spark"] ],
+    "learn": [ [1, "tackle"], [1, "spark"], [5, "powder"], [9, "quick"], [13, "leer"] ],
     "desc": "翅膀上的斑點會發光。晚上會聚在營地的燈下，把燈泡換掉也沒用，因為牠就是燈。"
   },
   "11": {

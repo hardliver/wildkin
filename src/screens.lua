@@ -22,6 +22,31 @@ function ui_draws_art()
   return false
 end
 
+-- ============================================================
+-- 畫面開著時，底下的地圖／戰鬥不用每幀重畫（2026-12-09 總檢查，運算預算）
+-- ============================================================
+-- 量到的：戰鬥中開背包、選野伴時 Pico 負載平均 104%（65% 的幀超過），地圖上的選單 73～84%。
+-- 原因是底下整個戰鬥畫面／地圖每幀照畫，可是選單開著的時候它們根本不會動（戰鬥、時鐘都停著）。
+-- 做法：畫面的內容只在「按了鍵」或「畫面堆疊、對話框變了」的那一幀會改變。
+-- 其他幀畫面緩衝區裡還留著上一幀的圖（引擎不會自己清畫面），只重畫最上面的選單就好。
+--   ui_can_skip_background() 回傳 true：這一幀底下可以不畫（呼叫的人只畫 ui_draw）
+-- 每幀只能呼叫一次（它會記下這一幀的狀態，給下一幀比較）。
+-- 代價：選單開著時，底下的雨、雪不會飄（停在那一格）——GB 開選單時背景也是不動的。
+-- 考慮過但沒用：先把底下畫到一張圖再貼回來（引擎沒有畫到圖片的功能，要改引擎，也要多一張 76 KB 的圖，主機放不下）
+local last_sig = nil
+function ui_can_skip_background()
+  -- 轉場（變黑、變白）會蓋過整個畫面，轉場中和轉場剛結束都要畫完整的
+  if #stack == 0 or transition_active() then last_sig = nil return false end
+  local sig = #stack .. ":" .. tostring(stack[#stack]) .. ":" .. tostring(dialog_active())
+  local busy = false
+  for k = 0, 11 do if btn(0, k) then busy = true break end end
+  local sx, sy = stick(0, 0)
+  if sx ~= 0 or sy ~= 0 then busy = true end
+  local same = (sig == last_sig) and not busy
+  last_sig = busy and nil or sig     -- 按著鍵的這幀畫完整的；放開後的下一幀還要再畫一次完整的才算穩定
+  return same
+end
+
 function ui_update()
   if dialog_active() then
     dialog_update()
@@ -89,7 +114,7 @@ function bag_open(where, on_use, opts)
     local items = {}
     for i, key in ipairs(keys) do items[i] = DATA.items[key].name .. " ×" .. BAG[key] end
     if #items == 0 then items[1] = "（沒有東西）" end
-    local m = menu_new({ items = items, x = 0, y = 24 })
+    local m = menu_new({ items = items, x = 0, y = 24, max_rows = 9 })   -- 9 列：下緣剛好碰到說明框（y 184），多的捲動
     m.x = 316 - m.w - (where == "field" and 66 or 0)   -- 在地圖上：放在 START 選單的左邊，兩個並排
     self.menu, self.keys = m, keys
   end
@@ -122,6 +147,10 @@ function bag_open(where, on_use, opts)
       end
       if not (opts and opts.wild) then
         dialog_open("不能搶別人的野伴！")
+        return
+      end
+      if ranch_full() then   -- 隊伍、牧場都滿了（ranch.lua）：抓到也沒地方住
+        dialog_open("隊伍和牧場都滿了。\n先到營地的牧場放生一些野伴吧。")
         return
       end
       bag_add(key, -1)
@@ -244,6 +273,7 @@ local function small_menu(items, on_choose)
   function screen.draw(self) menu_draw(self.menu) end
   ui_push(screen)
 end
+ui_small_menu = small_menu   -- 給牧場（ranch.lua）用
 
 -- ============================================================
 -- 能力（一隻野伴的詳細資料）
@@ -268,15 +298,17 @@ end
 
 local TYPE_COLOR = { normal = 13, grass = 11, fire = 9, water = 12, electric = 10, rock = 4 }
 
-function summary_open(index)
+-- list：看哪一串野伴（預設隊伍；牧場畫面傳 RANCH）
+function summary_open(index, list)
+  list = list or party
   local screen = { index = index, art = true }   -- art：會畫野伴的圖，用原色（W64c）
   function screen.update(self)
     if pressed(A) or pressed(B) then ui_pop() return end
-    if pressed_repeat(UP) then self.index = (self.index - 2) % #party + 1 end      -- 上下：看前一隻、下一隻
-    if pressed_repeat(DOWN) then self.index = self.index % #party + 1 end
+    if pressed_repeat(UP) then self.index = (self.index - 2) % #list + 1 end      -- 上下：看前一隻、下一隻
+    if pressed_repeat(DOWN) then self.index = self.index % #list + 1 end
   end
   function screen.draw(self)
-    local k = party[self.index]
+    local k = list[self.index]
     local sp = kin_species(k)
     ui_box(4, 4, 312, 232)
     -- 左上：正面圖、名字、等級、屬性
@@ -304,7 +336,7 @@ function summary_open(index)
     row("下一級還要", need, 82)
     -- 工作特性
     local works = {}
-    for w, lv in pairs(sp.work or {}) do works[#works + 1] = DATA.work[w] .. " " .. lv end
+    for w in pairs(sp.work or {}) do works[#works + 1] = DATA.work[w] .. " " .. kin_work_level(k, w) end
     table.sort(works)
     text("工作：" .. table.concat(works, "、"), 14, 100, 0)
     -- 招式
@@ -568,8 +600,12 @@ function field_menu_open()
     elseif r == 5 then
       dialog_ask("要存檔嗎？\n（存在欄位 " .. SAVE_SLOT .. "，之前的進度會被蓋掉）", { "存檔", "不要" }, function(c)
         if c ~= 1 then return end
-        game_save()
-        dialog_open(PLAYER_NAME .. "把今天的事寫進了筆記本。\n存好了！")
+        local ok = game_save()
+        if ok then
+          dialog_open(PLAYER_NAME .. "把今天的事寫進了筆記本。\n存好了！")
+        else
+          dialog_open("存檔失敗了……（資料太多）\n到營地的牧場放生一些野伴，再存一次看看。")
+        end
       end)
     elseif r == 1 then party_open("field")
     elseif r == 2 then

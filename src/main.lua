@@ -16,6 +16,7 @@ local function enter_map(name)
   npc_load()
   gather_load()
   facility_load()
+  ranch_load()       -- 牧場的柵欄（ranch.lua）
   bed_load()
   fire_load()        -- 營火（campfire.lua）ㄎㄨㄜ
   raft_load()        -- 木筏（raft.lua）
@@ -118,6 +119,11 @@ local function interact()
     local fire = fire_at(fx, fy)
     if fire then
       fire_interact(fire)
+      return
+    end
+    local rf = ranch_at(fx, fy)
+    if rf then
+      ranch_interact(rf)
       return
     end
     local wb = workbench_at(fx, fy)
@@ -259,6 +265,12 @@ function _draw()
     title_draw()
   elseif battle_scene_active() then
     battle_scene_draw()
+  elseif ui_can_skip_background() then
+    -- 選單開著、沒按鍵：上一幀的地圖還在畫面上，只重畫選單（screens.lua，運算預算 W81）
+    camera()
+    ui_draw()
+    dialog_draw()
+    return
   else
     -- 不用 cls：地圖一定比畫面大，地面那一層會蓋滿整個畫面（省一次全畫面的清除，運算預算 W62）
     world_draw()   -- 設定相機，畫地面和裝飾

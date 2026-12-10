@@ -183,8 +183,7 @@ end
 
 -- 這隻野伴的某項工作等級（不會就是 0）
 local function work_level(k, work)
-  local w = kin_species(k).work
-  return (w and w[work]) or 0
+  return kin_work_level(k, work)   -- kin.lua：Lv20 以上 +1
 end
 
 -- 叫回來：隊伍有空位回隊伍，滿了去牧場。回傳去了哪裡
@@ -224,6 +223,15 @@ local function sorted_keys()
   for k in pairs(FACILITY) do keys[#keys + 1] = k end
   table.sort(keys)
   return keys
+end
+
+-- 所有在設施工作的野伴，照設施位置的固定順序（提示「營地的○○會…」用，fieldskill.lua）
+function facility_workers_sorted()
+  local list = {}
+  for _, key in ipairs(sorted_keys()) do
+    for _, k in ipairs(FACILITY[key].workers) do list[#list + 1] = k end
+  end
+  return list
 end
 
 function facility_feed()
@@ -363,10 +371,14 @@ local function pick_worker(l, fac)
     dialog_open(nobody_text(f))
     return
   end
-  local screen = { index = 1, art = true }
+  -- 最多顯示 ROWS 隻，多的捲動（2026-12-09 總檢查：牧場一多，清單會被下面的說明框蓋住）
+  local ROWS = 6
+  local screen = { index = 1, top = 1, art = true }
   function screen.update(self)
     if pressed_repeat(UP) then self.index = (self.index - 2) % #list + 1 end
     if pressed_repeat(DOWN) then self.index = self.index % #list + 1 end
+    if self.index < self.top then self.top = self.index end
+    if self.index >= self.top + ROWS then self.top = self.index - ROWS + 1 end
     if pressed(B) then ui_pop() return end
     if not pressed(A) then return end
     local c = list[self.index]
@@ -381,12 +393,18 @@ local function pick_worker(l, fac)
   end
   function screen.draw(self)
     local x, y, w = 24, 40, 264      -- 往右下錯開，看得到底下派駐畫面的標題
-    ui_box(x, y, w, 18 + #list * 20)
-    for i, c in ipairs(list) do
-      local ry = y + 9 + (i - 1) * 20
+    local n = math.min(#list, ROWS)
+    ui_box(x, y, w, 18 + n * 20)
+    for r = 0, n - 1 do
+      local i = self.top + r
+      local c = list[i]
+      local ry = y + 9 + r * 20
       worker_row(c.k, f.work, x + 4, ry, w - 48, i == self.index)
       text(c.from, x + w - 12 - textw(c.from), ry + 1, 5)
     end
+    -- 上下還有：小三角形
+    if self.top > 1 then for j = 0, 3 do rect(x + w // 2 - 3 + j, y + 6 - j, 7 - j * 2, 1, 5) end end
+    if self.top + ROWS - 1 < #list then ui_arrow_down(x + w // 2 - 3, y + 18 + n * 20 - 8, 5) end
     ui_box(4, 184, 312, 52)
     text("要派哪一隻去" .. f.name .. "？", 14, 192, 0)
     text("派去工作的野伴會離開" .. (#RANCH > 0 and "隊伍或牧場" or "隊伍") .. "。", 14, 210, 5)

@@ -49,6 +49,7 @@ local CREDITS = {
   "",
   "……膝蓋還好嗎？",
 }
+CREDITS = freeze(CREDITS)   -- 只有字串：放進唯讀區（W81）
 
 SCENE.ending = function()
   set_flag("ending1")
@@ -121,8 +122,11 @@ SCENE.ending = function()
   blackout(false)
   say("老苔：早啊，年輕人。\n……昨天的碗，是老柏洗的。")
   if SAVE_SLOT then
-    game_save()
-    say("（" .. P() .. "把昨天的事寫進了筆記本。\n存好了！）")
+    if game_save() then
+      say("（" .. P() .. "把昨天的事寫進了筆記本。\n存好了！）")
+    else
+      say("（存檔失敗了……資料太多。\n到營地的牧場放生一些野伴，再從選單存一次。）")
+    end
   end
   say("（雲根島的拓荒，還會繼續。\n守護者們隨時歡迎再來比一場。）")
 end
